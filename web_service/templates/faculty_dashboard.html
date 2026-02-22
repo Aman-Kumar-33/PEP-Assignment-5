@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Faculty Dashboard | Remedial Module</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 40px;
+        background-color: #f4f7f6;
+      }
+      .container {
+        max-width: 900px;
+        margin: auto;
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+      }
+      h1,
+      h2 {
+        color: #333;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+      }
+      th,
+      td {
+        padding: 12px;
+        border: 1px solid #ddd;
+        text-align: left;
+      }
+      th {
+        background-color: #007bff;
+        color: white;
+      }
+      .btn {
+        padding: 8px 12px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        color: white;
+      }
+      .btn-primary {
+        background-color: #007bff;
+      }
+      .btn-success {
+        background-color: #28a745;
+      }
+      .form-group {
+        margin-bottom: 15px;
+      }
+      .form-group input {
+        padding: 8px;
+        width: 100%;
+        max-width: 300px;
+      }
+      .flash {
+        padding: 10px;
+        margin-bottom: 20px;
+        border-radius: 4px;
+        background-color: #d4edda;
+        color: #155724;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Faculty Dashboard</h1>
+
+      {% with messages = get_flashed_messages() %} {% if messages %} {% for
+      message in messages %}
+      <div class="flash">{{ message }}</div>
+      {% endfor %} {% endif %} {% endwith %}
+
+      <h2>Schedule New Make-Up Class</h2>
+      <form action="/schedule" method="POST">
+        <div class="form-group">
+          <label>Subject / Topic:</label><br />
+          <input
+            type="text"
+            name="subject"
+            required
+            placeholder="e.g., Data Structures Review"
+          />
+        </div>
+        <div class="form-group">
+          <label>Date & Time:</label><br />
+          <input type="datetime-local" name="scheduled_datetime" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Schedule Class</button>
+      </form>
+
+      <hr />
+
+      <h2>Your Scheduled Classes</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Subject</th>
+            <th>Scheduled Time</th>
+            <th>Attendance Code</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in classes %}
+          <tr>
+            <td>{{ c.id }}</td>
+            <td>{{ c.subject }}</td>
+            <td>{{ c.scheduled_datetime }}</td>
+            <td id="code-display-{{ c.id }}">
+              {% if c.active_code %}
+              <strong>{{ c.active_code }}</strong>
+              {% else %}
+              <em>None</em>
+              {% endif %}
+            </td>
+            <td>
+              <button
+                class="btn btn-success"
+                onclick="generateCode('{{ c.id }}')"
+              >
+                Generate New Code
+              </button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <script>
+      // JS to call the FastAPI backend we built in Phase 2
+      async function generateCode(classId) {
+        try {
+          const response = await fetch(
+            "http://localhost:8000/api/v1/attendance/generate-code",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ class_id: classId, duration_minutes: 15 }),
+            },
+          );
+
+          if (response.ok) {
+            const data = await response.json();
+            // Update the table cell with the new code
+            document.getElementById(`code-display-${classId}`).innerHTML =
+              `<strong>${data.code}</strong>`;
+            alert(
+              `Success! Code generated: ${data.code}. Valid for 15 minutes.`,
+            );
+          } else {
+            const err = await response.json();
+            alert(`Error: ${err.detail}`);
+          }
+        } catch (error) {
+          console.error("Failed to fetch:", error);
+          alert("Failed to connect to the API. Is the FastAPI server running?");
+        }
+      }
+    </script>
+  </body>
+</html>
